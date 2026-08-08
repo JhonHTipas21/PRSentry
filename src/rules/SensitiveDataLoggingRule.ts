@@ -13,7 +13,7 @@ export class SensitiveDataLoggingRule implements SecurityRule {
     const filePath = sourceFile.getFilePath();
 
     const callExpressions = sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression) as CallExpression[];
-    const sensitiveRegex = /\b(card|cvv|cvc|pan|pin|holder|expiry|expiration)\b/i;
+    const sensitiveRegex = /(card|cvv|cvc|pan|holder|expiry|expiration|\bpin)/i;
 
     for (const expr of callExpressions) {
       const expressionText = expr.getExpression().getText();
