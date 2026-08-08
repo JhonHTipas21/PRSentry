@@ -43,7 +43,9 @@ export class TimingSafeComparisonRule implements SecurityRule {
           const kind = node.getKind();
           if (kind === SyntaxKind.NullKeyword) return true;
           if (kind === SyntaxKind.UndefinedKeyword) return true;
+          if (kind === SyntaxKind.Identifier && node.getText() === "undefined") return true;
           if (kind === SyntaxKind.StringLiteral && (node.getText() === '""' || node.getText() === "''")) return true;
+          if (kind === SyntaxKind.NoSubstitutionTemplateLiteral && node.getText() === "``") return true;
           return false;
         };
 
