@@ -1,4 +1,4 @@
-import { SourceFile } from "ts-morph";
+import { SourceFile, SyntaxKind, VariableDeclaration, PropertyAssignment, StringLiteral } from "ts-morph";
 import { Finding } from "./Finding.js";
 import { SecurityRule } from "./SecurityRule.js";
 
@@ -10,6 +10,95 @@ export class HardcodedSecretsRule implements SecurityRule {
 
   check(sourceFile: SourceFile): Finding[] {
     const findings: Finding[] = [];
+    const filePath = sourceFile.getFilePath();
+
+    const nameRegex = /(secret|api_key|apikey|private_key|privatekey|token|password|passwd|credential)/i;
+    const valueRegex = /^(sk_test_|sk_live_|prv_key_|private_key_|gsk_|[a-zA-Z0-9+/]{32,}|[a-f0-9]{32,})/i;
+    
+    const placeholderWhitelist = [
+      "placeholder", "test", "your_secret", "dummy", "secret", "env", "key", "token", "password", "my-secret", "some-secret", "xyz", "abc"
+    ];
+
+    const isSecretString = (text: string): boolean => {
+      const cleanText = text.replace(/['"`]/g, "").trim();
+      if (!cleanText || cleanText.length < 8) return false;
+      if (placeholderWhitelist.some(p => cleanText.toLowerCase().includes(p))) return false;
+      
+      if (valueRegex.test(cleanText)) return true;
+      
+      const hasNumbers = /[0-9]/.test(cleanText);
+      const hasLetters = /[a-zA-Z]/.test(cleanText);
+      if (cleanText.length >= 16 && hasNumbers && hasLetters) {
+        return true;
+      }
+      return false;
+    };
+
+    const varDecls = sourceFile.getDescendantsOfKind(SyntaxKind.VariableDeclaration) as VariableDeclaration[];
+    for (const decl of varDecls) {
+      const name = decl.getName();
+      if (nameRegex.test(name)) {
+        const initializer = decl.getInitializer();
+        if (initializer && initializer.getKind() === SyntaxKind.StringLiteral) {
+          const value = initializer.getText();
+          if (isSecretString(value)) {
+            findings.push({
+              ruleId: this.id,
+              ruleName: this.name,
+              severity: this.severity,
+              message: `Potential hardcoded secret found in variable '${name}'. Secrets should be loaded from environment variables.`,
+              file: filePath,
+              line: decl.getStartLineNumber(),
+              snippet: `${name} = "[REDACTED_SECRET]"`
+            });
+          }
+        }
+      }
+    }
+
+    const propAssignments = sourceFile.getDescendantsOfKind(SyntaxKind.PropertyAssignment) as PropertyAssignment[];
+    for (const prop of propAssignments) {
+      const name = prop.getName();
+      if (nameRegex.test(name)) {
+        const initializer = prop.getInitializer();
+        if (initializer && initializer.getKind() === SyntaxKind.StringLiteral) {
+          const value = initializer.getText();
+          if (isSecretString(value)) {
+            findings.push({
+              ruleId: this.id,
+              ruleName: this.name,
+              severity: this.severity,
+              message: `Potential hardcoded secret found in property '${name}'. Secrets should be loaded from environment variables.`,
+              file: filePath,
+              line: prop.getStartLineNumber(),
+              snippet: `${name}: "[REDACTED_SECRET]"`
+            });
+          }
+        }
+      }
+    }
+
+    const stringLiterals = sourceFile.getDescendantsOfKind(SyntaxKind.StringLiteral) as StringLiteral[];
+    for (const lit of stringLiterals) {
+      const parent = lit.getParent();
+      if (parent && (parent.getKind() === SyntaxKind.VariableDeclaration || parent.getKind() === SyntaxKind.PropertyAssignment)) {
+        continue;
+      }
+      
+      const text = lit.getText().replace(/['"`]/g, "").trim();
+      if (/^(sk_test_|sk_live_|prv_key_|gsk_)[0-9a-zA-Z]{12,}/.test(text)) {
+        findings.push({
+          ruleId: this.id,
+          ruleName: this.name,
+          severity: this.severity,
+          message: `Hardcoded API key detected. Secrets must be loaded from environment variables.`,
+          file: filePath,
+          line: lit.getStartLineNumber(),
+          snippet: `"[REDACTED_SECRET]"`
+        });
+      }
+    }
+
     return findings;
   }
 }
