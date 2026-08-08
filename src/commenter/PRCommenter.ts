@@ -1,0 +1,123 @@
+import { Octokit } from "@octokit/rest";
+import { RuleEngine } from "../engine/RuleEngine.js";
+import { RelevanceFilter } from "../analyzer/RelevanceFilter.js";
+import { LLMAnalyzer } from "../analyzer/LLMAnalyzer.js";
+import { CommentFormatter } from "./CommentFormatter.js";
+import { Finding } from "../rules/Finding.js";
+import {
+  MissingHmacVerificationRule,
+  TimingSafeComparisonRule,
+  TimestampValidationRule,
+  FloatMonetaryValueRule,
+  HardcodedSecretsRule,
+  MissingIdempotencyKeyRule,
+  InsufficientErrorHandlingRule,
+  SensitiveDataLoggingRule
+} from "../rules/index.js";
+
+export interface PRCommenterConfig {
+  githubToken: string;
+  owner: string;
+  repo: string;
+  pullNumber: number;
+  groqApiKey?: string;
+  enableLLM?: boolean;
+}
+
+export class PRCommenter {
+  private octokit: Octokit;
+  private config: PRCommenterConfig;
+  private engine: RuleEngine;
+  private llmAnalyzer: LLMAnalyzer;
+
+  constructor(config: PRCommenterConfig) {
+    this.config = config;
+    this.octokit = new Octokit({ auth: config.githubToken });
+    this.engine = this.buildDefaultEngine();
+    this.llmAnalyzer = new LLMAnalyzer(config.groqApiKey);
+  }
+
+  private buildDefaultEngine(): RuleEngine {
+    const engine = new RuleEngine();
+    engine.registerRule(new MissingHmacVerificationRule());
+    engine.registerRule(new TimingSafeComparisonRule());
+    engine.registerRule(new TimestampValidationRule());
+    engine.registerRule(new FloatMonetaryValueRule());
+    engine.registerRule(new HardcodedSecretsRule());
+    engine.registerRule(new MissingIdempotencyKeyRule());
+    engine.registerRule(new InsufficientErrorHandlingRule());
+    engine.registerRule(new SensitiveDataLoggingRule());
+    return engine;
+  }
+
+  async run(): Promise<void> {
+    const { owner, repo, pullNumber } = this.config;
+
+    const { data: files } = await this.octokit.pulls.listFiles({
+      owner,
+      repo,
+      pull_number: pullNumber,
+      per_page: 100
+    });
+
+    const allFindings: Finding[] = [];
+
+    for (const file of files) {
+      if (file.status === "removed") continue;
+
+      const filePath = file.filename;
+      const patch = file.patch ?? "";
+
+      // Strip diff markers (+/-) to get the actual file content
+      const fileContent = patch
+        .split("\n")
+        .filter(line => !line.startsWith("@@") && !line.startsWith("-"))
+        .map(line => (line.startsWith("+") ? line.slice(1) : line))
+        .join("\n");
+
+      if (!RelevanceFilter.isRelevant(filePath, fileContent)) {
+        continue;
+      }
+
+      const staticFindings = this.engine.analyzeCode(filePath, fileContent);
+      allFindings.push(...staticFindings);
+
+      if (this.config.enableLLM && patch) {
+        const llmFindings = await this.llmAnalyzer.analyzeDiff(
+          filePath,
+          patch,
+          staticFindings
+        );
+        allFindings.push(...llmFindings);
+      }
+    }
+
+    const comment = CommentFormatter.format(allFindings);
+
+    // Delete previous PRSentry comments to avoid duplicate history
+    const { data: existingComments } = await this.octokit.issues.listComments({
+      owner,
+      repo,
+      issue_number: pullNumber
+    });
+
+    for (const c of existingComments) {
+      if (c.body?.startsWith("## PRSentry")) {
+        await this.octokit.issues.deleteComment({
+          owner,
+          repo,
+          comment_id: c.id
+        });
+      }
+    }
+
+    await this.octokit.issues.createComment({
+      owner,
+      repo,
+      issue_number: pullNumber,
+      body: comment
+    });
+
+    console.log(`PRSentry: Posted review comment on PR #${pullNumber}`);
+  }
+}
