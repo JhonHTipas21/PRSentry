@@ -1,0 +1,20 @@
+name: 'PRSentry - Payment Code Review Copilot'
+description: 'Automated static and LLM-assisted code review for payment integrations in Pull Requests.'
+inputs:
+  github-token:
+    description: 'The GITHUB_TOKEN used to post comments to the Pull Request.'
+    required: true
+    default: ${{ github.token }}
+  groq-api-key:
+    description: 'The Groq API key for LLM-assisted semantic reviews. Required if enable-llm is true.'
+    required: false
+  enable-llm:
+    description: 'Whether to enable the LLM semantic analyzer for deeper business logic review.'
+    required: false
+    default: 'false'
+runs:
+  using: 'docker'
+  image: 'Dockerfile'
+branding:
+  icon: 'shield'
+  color: 'blue'
