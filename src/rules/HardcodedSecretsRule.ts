@@ -12,7 +12,7 @@ export class HardcodedSecretsRule implements SecurityRule {
     const findings: Finding[] = [];
     const filePath = sourceFile.getFilePath();
 
-    const nameRegex = /(secret|api_key|apikey|private_key|privatekey|token|password|passwd|credential)/i;
+    const nameRegex = /(secret|key|token|password|passwd|credential)/i;
     const valueRegex = /^(sk_test_|sk_live_|prv_key_|private_key_|gsk_|[a-zA-Z0-9+/]{32,}|[a-f0-9]{32,})/i;
     
     const placeholderWhitelist = [
