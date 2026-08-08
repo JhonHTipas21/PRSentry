@@ -16,13 +16,21 @@ export class HardcodedSecretsRule implements SecurityRule {
     const valueRegex = /^(sk_test_|sk_live_|prv_key_|private_key_|gsk_|[a-zA-Z0-9+/]{32,}|[a-f0-9]{32,})/i;
     
     const placeholderWhitelist = [
-      "placeholder", "test", "your_secret", "dummy", "secret", "env", "key", "token", "password", "my-secret", "some-secret", "xyz", "abc"
+      "placeholder", "dummy", "secret", "env", "key", "token", "password", "my-secret", "some-secret", "xyz", "abc"
     ];
 
     const isSecretString = (text: string): boolean => {
       const cleanText = text.replace(/['"`]/g, "").trim();
       if (!cleanText || cleanText.length < 8) return false;
+      
+      // If it starts with a known prefix, it's definitely a secret, bypass placeholders (like "test" matching test keys)
+      if (/^(sk_test_|sk_live_|prv_key_|gsk_)/i.test(cleanText)) {
+        return true;
+      }
+      
+      // Otherwise check if it matches placeholder patterns
       if (placeholderWhitelist.some(p => cleanText.toLowerCase().includes(p))) return false;
+      if (cleanText.toLowerCase().includes("test_placeholder") || cleanText.toLowerCase() === "test") return false;
       
       if (valueRegex.test(cleanText)) return true;
       
