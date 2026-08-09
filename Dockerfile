@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:20.15.1-alpine3.20 AS builder
 
 WORKDIR /app
 
@@ -9,7 +9,9 @@ COPY tsconfig.json ./
 COPY src/ src/
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:20.15.1-alpine3.20
+
+RUN apk add --no-cache dumb-init
 
 WORKDIR /app
 
@@ -22,4 +24,4 @@ COPY --from=builder /app/dist ./dist
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-ENTRYPOINT ["/entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/dumb-init", "--", "/entrypoint.sh"]

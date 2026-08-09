@@ -4,23 +4,28 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+# WARNING: This is an example workflow for external repositories.
+# Do not run automatically against real repos unless you configure the secrets properly.
 jobs:
   prsentry-review:
     name: PRSentry Security Check
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: write # Required for PRSentry to post comments
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # Usamos PRSentry como action reusable
+      # Use PRSentry as a reusable action
       - name: Analyze Payment Logic
         uses: JhonHTipas21/PRSentry@v1
         with:
+          # Required token to post comments
           github-token: ${{ secrets.GITHUB_TOKEN }}
           severity-threshold: 'MEDIUM'
-          enable-llm: 'true'
+          fail-on-critical: 'true'
+          # Optional: Groq API key for LLM semantic review
           groq-api-key: ${{ secrets.GROQ_API_KEY }}
-          # rules-config: '.prsentryrc.json' # Configuración personalizada opcional
+          # rules-config: '.prsentryrc.json' # Optional custom config
+

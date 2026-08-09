@@ -75,16 +75,29 @@ export class CommentFormatter {
     return lines.join("\n");
   }
 
+  private static escapeMarkdown(text: string): string {
+    return text.replace(/([\\`*_{}[\]()#+\-.!])/g, '\\$1');
+  }
+
   private static formatFinding(f: Finding): string {
     const lines: string[] = [];
     const shortPath = f.file.includes("/") ? f.file.split("/").slice(-2).join("/") : f.file;
     lines.push(`**[${f.ruleId}] ${f.ruleName}** — \`${shortPath}:${f.line}\``);
     lines.push("");
-    lines.push(f.message);
+    lines.push(this.escapeMarkdown(f.message));
+    
+    if (f.recommendation) {
+      lines.push("");
+      lines.push(`**Recommendation:** ${this.escapeMarkdown(f.recommendation)}`);
+    }
+
     if (f.snippet) {
+      // For snippets we don't fully escape MD because it's inside a code block,
+      // but we need to ensure it doesn't break the block itself.
+      const safeSnippet = f.snippet.replace(/```/g, "\\`\\`\\`").trim();
       lines.push("");
       lines.push("```typescript");
-      lines.push(f.snippet.trim());
+      lines.push(safeSnippet);
       lines.push("```");
     }
     lines.push("");

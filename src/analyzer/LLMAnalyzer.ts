@@ -1,4 +1,5 @@
 import { Finding } from "../rules/Finding.js";
+import * as core from "@actions/core";
 
 export class LLMAnalyzer {
   private apiKey: string | undefined;
@@ -7,6 +8,9 @@ export class LLMAnalyzer {
   constructor(apiKey?: string, model: string = "llama3-70b-8192") {
     this.apiKey = apiKey || process.env.GROQ_API_KEY;
     this.model = model;
+    if (this.apiKey) {
+      core.setSecret(this.apiKey);
+    }
   }
 
   async analyzeDiff(
@@ -15,9 +19,15 @@ export class LLMAnalyzer {
     staticFindings: Finding[]
   ): Promise<Finding[]> {
     if (!this.apiKey) {
-      console.warn("GROQ_API_KEY is not configured. Skipping LLM semantic review.");
+      core.warning("GROQ_API_KEY is not configured. Skipping LLM semantic review.");
       return [];
     }
+
+    // Limit diff size to prevent payload overflow (max 8000 chars roughly)
+    const MAX_DIFF_LENGTH = 8000;
+    const truncatedDiff = fileDiff.length > MAX_DIFF_LENGTH 
+      ? fileDiff.substring(0, MAX_DIFF_LENGTH) + "\n...[DIFF TRUNCATED]"
+      : fileDiff;
 
     const systemPrompt = `You are an expert Application Security engineer specializing in payment gateway integrations (Stripe, Wompi, etc.).
 Review the following Git diff of a payment file and identify complex payment vulnerabilities such as:
@@ -39,10 +49,11 @@ Each finding must have the following structure:
   "message": "<description of the issue and how to fix it>",
   "file": "${filePath}",
   "line": <approximate line number of the issue>,
-  "snippet": "<short code snippet>"
+  "snippet": "<short code snippet>",
+  "recommendation": "<how to fix>"
 }`;
 
-    const userPrompt = `File: ${filePath}\nDiff:\n${fileDiff}`;
+    const userPrompt = `File: ${filePath}\nDiff:\n${truncatedDiff}`;
 
     try {
       const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -63,7 +74,8 @@ Each finding must have the following structure:
       });
 
       if (!response.ok) {
-        console.error(`Groq API returned status ${response.status}: ${await response.text()}`);
+        // Do not log response.text() as it could contain the prompt/diff causing the failure
+        core.error(`Groq API returned status ${response.status}.`);
         return [];
       }
 
@@ -74,7 +86,6 @@ Each finding must have the following structure:
       }
 
       const parsed = JSON.parse(content);
-      // Groq response format was forced to json_object. It might return { "findings": [...] } or direct array.
       if (Array.isArray(parsed)) {
         return parsed as Finding[];
       } else if (parsed && Array.isArray(parsed.findings)) {
@@ -83,7 +94,7 @@ Each finding must have the following structure:
 
       return [];
     } catch (err) {
-      console.error("Error invoking Groq LLM API:", err);
+      core.error("Error invoking Groq LLM API");
       return [];
     }
   }

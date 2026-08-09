@@ -61,8 +61,9 @@ export class SensitiveDataLoggingRule implements SecurityRule {
             message: `Sensitive data or PII leak detected in log statement. Avoid logging variables containing '${leakedVarName}' to logs.`,
             file: filePath,
             line: expr.getStartLineNumber(),
-            snippet: expr.getText()
-          });
+            snippet: expr.getText(),
+              recommendation: "Mask or remove sensitive PII (like credit card numbers, CVV, or passwords) before logging. Consider using a dedicated redaction logger."
+        });
         }
       }
     }

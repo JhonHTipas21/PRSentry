@@ -24,7 +24,7 @@ export class HardcodedSecretsRule implements SecurityRule {
       if (!cleanText || cleanText.length < 8) return false;
       
       // If it starts with a known prefix, it's definitely a secret, bypass placeholders (like "test" matching test keys)
-      if (/^(sk_test_|sk_live_|prv_key_|gsk_)/i.test(cleanText)) {
+      if (/^(sk_test_|sk_live_|prv_key_|private_key_|gsk_)/i.test(cleanText)) {
         return true;
       }
       
@@ -57,7 +57,8 @@ export class HardcodedSecretsRule implements SecurityRule {
               message: `Potential hardcoded secret found in variable '${name}'. Secrets should be loaded from environment variables.`,
               file: filePath,
               line: decl.getStartLineNumber(),
-              snippet: `${name} = "[REDACTED_SECRET]"`
+              snippet: `${name} = "[REDACTED_SECRET]"`,
+                recommendation: "Remove the hardcoded secret and load it from environment variables (e.g., process.env.API_KEY) or a secure secret manager."
             });
           }
         }
@@ -79,7 +80,8 @@ export class HardcodedSecretsRule implements SecurityRule {
               message: `Potential hardcoded secret found in property '${name}'. Secrets should be loaded from environment variables.`,
               file: filePath,
               line: prop.getStartLineNumber(),
-              snippet: `${name}: "[REDACTED_SECRET]"`
+              snippet: `${name}: "[REDACTED_SECRET]"`,
+                recommendation: "Remove the hardcoded secret and load it from environment variables (e.g., process.env.API_KEY) or a secure secret manager."
             });
           }
         }
@@ -94,7 +96,7 @@ export class HardcodedSecretsRule implements SecurityRule {
       }
       
       const text = lit.getText().replace(/['"`]/g, "").trim();
-      if (/^(sk_test_|sk_live_|prv_key_|gsk_)[0-9a-zA-Z]{12,}/.test(text)) {
+      if (/^(sk_test_|sk_live_|prv_key_|private_key_|gsk_)[0-9a-zA-Z]{12,}/.test(text)) {
         findings.push({
           ruleId: this.id,
           ruleName: this.name,
@@ -102,7 +104,8 @@ export class HardcodedSecretsRule implements SecurityRule {
           message: `Hardcoded API key detected. Secrets must be loaded from environment variables.`,
           file: filePath,
           line: lit.getStartLineNumber(),
-          snippet: `"[REDACTED_SECRET]"`
+          snippet: `"[REDACTED_SECRET]"`,
+            recommendation: "Remove the hardcoded secret and load it from environment variables (e.g., process.env.API_KEY) or a secure secret manager."
         });
       }
     }

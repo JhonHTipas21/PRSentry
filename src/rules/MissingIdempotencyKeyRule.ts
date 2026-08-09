@@ -49,8 +49,9 @@ export class MissingIdempotencyKeyRule implements SecurityRule {
             message: `Missing idempotency key in Stripe payment creation call '${expressionText}'. Provide an idempotency key in the options parameter to prevent duplicate charges.`,
             file: filePath,
             line: expr.getStartLineNumber(),
-            snippet: expr.getText()
-          });
+            snippet: expr.getText(),
+              recommendation: "Include an 'idempotencyKey' or 'Idempotency-Key' header in your payment creation request to ensure that retries do not result in duplicate charges."
+        });
         }
       }
 
@@ -82,8 +83,9 @@ export class MissingIdempotencyKeyRule implements SecurityRule {
                 message: `Missing idempotency key in payment API request. Re-trying payment requests without an idempotency key may lead to duplicate charges.`,
                 file: filePath,
                 line: expr.getStartLineNumber(),
-                snippet: expr.getText()
-              });
+                snippet: expr.getText(),
+                  recommendation: "Include an 'idempotencyKey' or 'Idempotency-Key' header in your payment creation request to ensure that retries do not result in duplicate charges."
+            });
             }
           }
         }

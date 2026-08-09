@@ -60,7 +60,8 @@ export class TimingSafeComparisonRule implements SecurityRule {
           message: `Vulnerable signature comparison using standard equality operator '${expr.getOperatorToken().getText()}'. Use 'crypto.timingSafeEqual' to compare cryptographic signatures and prevent timing attacks.`,
           file: filePath,
           line: expr.getStartLineNumber(),
-          snippet: expr.getText()
+          snippet: expr.getText(),
+            recommendation: "Use crypto.timingSafeEqual or a similar constant-time comparison function instead of standard equality operators."
         });
       }
     }

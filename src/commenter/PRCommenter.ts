@@ -1,4 +1,5 @@
 import { Octokit } from "@octokit/rest";
+import * as core from "@actions/core";
 import { RuleEngine } from "../engine/RuleEngine.js";
 import { RelevanceFilter } from "../analyzer/RelevanceFilter.js";
 import { LLMAnalyzer } from "../analyzer/LLMAnalyzer.js";
@@ -21,7 +22,6 @@ export interface PRCommenterConfig {
   repo: string;
   pullNumber: number;
   groqApiKey?: string;
-  enableLLM?: boolean;
   severityThreshold?: string;
 }
 
@@ -69,7 +69,6 @@ export class PRCommenter {
       const filePath = file.filename;
       const patch = file.patch ?? "";
 
-      // Strip diff markers (+/-) to get the actual file content
       const fileContent = patch
         .split("\n")
         .filter(line => !line.startsWith("@@") && !line.startsWith("-"))
@@ -83,7 +82,7 @@ export class PRCommenter {
       const staticFindings = this.engine.analyzeCode(filePath, fileContent);
       allFindings.push(...staticFindings);
 
-      if (this.config.enableLLM && patch) {
+      if (this.config.groqApiKey && patch) {
         const llmFindings = await this.llmAnalyzer.analyzeDiff(
           filePath,
           patch,
@@ -123,7 +122,7 @@ export class PRCommenter {
         comment_id: prsentryComment.id,
         body: comment
       });
-      console.log(`PRSentry: Updated review comment on PR #${pullNumber}`);
+      core.info(`PRSentry: Updated review comment on PR #${pullNumber}`);
     } else {
       await this.octokit.issues.createComment({
         owner,
@@ -131,7 +130,7 @@ export class PRCommenter {
         issue_number: pullNumber,
         body: comment
       });
-      console.log(`PRSentry: Created review comment on PR #${pullNumber}`);
+      core.info(`PRSentry: Created review comment on PR #${pullNumber}`);
     }
 
     return filteredFindings;

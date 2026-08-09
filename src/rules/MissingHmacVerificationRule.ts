@@ -42,7 +42,8 @@ export class MissingHmacVerificationRule implements SecurityRule {
         message: "This file appears to handle webhooks but does not perform signature (HMAC) verification. This allows attackers to forge webhook events.",
         file: filePath,
         line: 1,
-        snippet: sourceFile.getFullText().slice(0, 150) + "..."
+        snippet: sourceFile.getFullText().slice(0, 150) + "...",
+        recommendation: "Use the SDK's built-in signature verification method (e.g., stripe.webhooks.constructEvent) or verify the HMAC using crypto.createHmac before processing the payload."
       });
     }
 

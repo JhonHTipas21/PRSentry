@@ -48,8 +48,9 @@ export class FloatMonetaryValueRule implements SecurityRule {
             message: `Floating-point parsing detected with '${expressionText}'. Use integer cents or an arbitrary-precision library (e.g. Decimal.js, big.js) for monetary values to prevent rounding errors.`,
             file: filePath,
             line: expr.getStartLineNumber(),
-            snippet: expr.getText()
-          });
+            snippet: expr.getText(),
+              recommendation: "Perform monetary calculations using integers (cents) or a specialized decimal arithmetic library to avoid floating-point precision errors."
+        });
         }
       }
     }

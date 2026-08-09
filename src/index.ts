@@ -6,11 +6,11 @@ async function run(): Promise<void> {
   try {
     const githubToken = core.getInput('github-token', { required: true });
     const groqApiKey = core.getInput('groq-api-key', { required: false });
-    const enableLLM = core.getBooleanInput('enable-llm', { required: false });
+    const failOnCritical = core.getInput('fail-on-critical', { required: false }) !== 'false';
 
     const context = github.context;
     
-    if (context.eventName !== 'pull_request' && context.eventName !== 'pull_request_target') {
+    if (context.eventName !== 'pull_request') {
       core.warning('PRSentry: This action is designed to run on pull_request events only.');
       return;
     }
@@ -35,15 +35,14 @@ async function run(): Promise<void> {
       repo,
       pullNumber,
       groqApiKey,
-      enableLLM,
       severityThreshold
     });
 
     const findings = await commenter.run();
 
     const hasCritical = findings.some(f => f.severity === 'CRITICAL');
-    if (hasCritical) {
-      core.setFailed('PRSentry Error: Critical severity finding detected. Merging is blocked.');
+    if (hasCritical && failOnCritical) {
+      core.setFailed('PRSentry Error: Critical severity finding detected. Merging is blocked by fail-on-critical.');
     } else {
       core.info('PRSentry: Code review completed successfully.');
     }

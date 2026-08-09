@@ -44,8 +44,9 @@ export class TimestampValidationRule implements SecurityRule {
         message: "Missing replay attack protection. Webhook handler should validate that the event timestamp is within a short tolerance window (e.g., 5 minutes) of the current server time.",
         file: filePath,
         line: 1,
-        snippet: sourceFile.getFullText().slice(0, 150) + "..."
-      });
+        snippet: sourceFile.getFullText().slice(0, 150) + "...",
+          recommendation: "Extract the timestamp from the webhook header and reject the request if the difference between the current time and the timestamp exceeds your tolerance (e.g., 5 minutes) to prevent replay attacks."
+    });
     }
 
     return findings;

@@ -6,4 +6,5 @@ export interface Finding {
   file: string;
   line: number;
   snippet?: string;
+  recommendation?: string;
 }

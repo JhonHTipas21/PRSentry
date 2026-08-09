@@ -47,8 +47,9 @@ export class InsufficientErrorHandlingRule implements SecurityRule {
             message: `Insufficient error handling in payment block. The catch block is empty or only logs the error, which can leave the transaction in an inconsistent state. Re-throw the error, return a failure, or update the database transaction status.`,
             file: filePath,
             line: catchClause.getStartLineNumber(),
-            snippet: catchClause.getText()
-          });
+            snippet: catchClause.getText(),
+              recommendation: "Ensure that catch blocks in payment flows actively handle the failure by updating the transaction state, retrying securely, or explicitly throwing an error to prevent silent failures."
+        });
         }
       }
     }
