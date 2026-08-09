@@ -3,26 +3,34 @@ on:
   push:
     tags:
       - 'v*.*.*'
+
+permissions:
+  contents: read
+
 jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332 # v4.1.7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@601291d0383d47040e99437ff29b20757278d651 # v4.0.3 # zizmor: ignore[cache-poisoning]
         with:
           node-version: 20
       - run: npm ci
       - run: npm run build
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@c95fe14ec919537a4e6df296a51cc217d45e5441 # v2.0.6
         with:
           generate_release_notes: true
       - name: Update major tag
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          MAJOR_VERSION=$(echo ${{ github.ref_name }} | cut -d. -f1)
+          MAJOR_VERSION=$(echo "$REF_NAME" | cut -d. -f1)
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git tag -fa $MAJOR_VERSION -m "Update $MAJOR_VERSION tag"
-          git push origin $MAJOR_VERSION --force
+          git tag -fa "$MAJOR_VERSION" -m "Update $MAJOR_VERSION tag"
+          git push origin "$MAJOR_VERSION" --force

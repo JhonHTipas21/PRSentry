@@ -93,7 +93,7 @@ Each finding must have the following structure:
       }
 
       return [];
-    } catch (err) {
+    } catch {
       core.error("Error invoking Groq LLM API");
       return [];
     }

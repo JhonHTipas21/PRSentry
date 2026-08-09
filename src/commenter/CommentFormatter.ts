@@ -104,7 +104,7 @@ export class CommentFormatter {
     return lines.join("\n");
   }
 
-  private static buildCleanComment(prUrl: string): string {
+  private static buildCleanComment(_prUrl: string): string {
     return [
       "## PRSentry — Payment Code Security Review",
       "",
