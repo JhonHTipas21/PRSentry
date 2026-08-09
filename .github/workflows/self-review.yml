@@ -1,0 +1,25 @@
+name: "PRSentry Dogfooding (Self-Review)"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  prsentry-review:
+    name: PRSentry Code Review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # Usamos el propio repositorio como action (dogfooding real usando la versión en el PR)
+      - name: Run PRSentry on itself
+        uses: ./
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          severity-threshold: 'LOW'
+          enable-llm: 'false'
+          # rules-config: '.prsentryrc.json' # Placeholder para cuando se soporte configuración externa

@@ -5,13 +5,20 @@ inputs:
     description: 'The GITHUB_TOKEN used to post comments to the Pull Request.'
     required: true
     default: ${{ github.token }}
-  groq-api-key:
-    description: 'The Groq API key for LLM-assisted semantic reviews. Required if enable-llm is true.'
+  severity-threshold:
+    description: 'Minimum severity to report (LOW, MEDIUM, HIGH, CRITICAL).'
+    required: false
+    default: 'LOW'
+  rules-config:
+    description: 'Optional path to custom rules configuration file.'
     required: false
   enable-llm:
     description: 'Whether to enable the LLM semantic analyzer for deeper business logic review.'
     required: false
     default: 'false'
+  groq-api-key:
+    description: 'The Groq API key for LLM-assisted semantic reviews. Required if enable-llm is true.'
+    required: false
 runs:
   using: 'docker'
   image: 'Dockerfile'

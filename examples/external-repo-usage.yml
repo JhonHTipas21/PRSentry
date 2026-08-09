@@ -1,0 +1,26 @@
+name: "PRSentry Code Review"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  prsentry-review:
+    name: PRSentry Security Check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # Usamos PRSentry como action reusable
+      - name: Analyze Payment Logic
+        uses: JhonHTipas21/PRSentry@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          severity-threshold: 'MEDIUM'
+          enable-llm: 'true'
+          groq-api-key: ${{ secrets.GROQ_API_KEY }}
+          # rules-config: '.prsentryrc.json' # Configuración personalizada opcional

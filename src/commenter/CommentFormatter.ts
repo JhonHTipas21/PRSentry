@@ -69,6 +69,8 @@ export class CommentFormatter {
     lines.push("");
     lines.push("> PRSentry is a deterministic static analysis tool for payment integrations. Its findings are a supplement to human code review and do not replace a full security assessment.");
     lines.push("");
+    lines.push("<!-- prsentry-report -->");
+    lines.push("");
 
     return lines.join("\n");
   }
@@ -96,6 +98,8 @@ export class CommentFormatter {
       "No payment-specific security issues were detected in this pull request.",
       "",
       "> PRSentry analyzed the diff for common payment integration vulnerabilities: missing HMAC verification, timing-unsafe comparisons, replay attack exposure, float monetary handling, hardcoded secrets, missing idempotency keys, insufficient error handling, and PII logging.",
+      "",
+      "<!-- prsentry-report -->",
       ""
     ].join("\n");
   }

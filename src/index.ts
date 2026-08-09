@@ -27,18 +27,26 @@ async function run(): Promise<void> {
 
     core.info(`PRSentry: Starting code review for PR #${pullNumber} in ${owner}/${repo}`);
 
+    const severityThreshold = core.getInput('severity-threshold', { required: false }) || 'LOW';
+
     const commenter = new PRCommenter({
       githubToken,
       owner,
       repo,
       pullNumber,
       groqApiKey,
-      enableLLM
+      enableLLM,
+      severityThreshold
     });
 
-    await commenter.run();
+    const findings = await commenter.run();
 
-    core.info('PRSentry: Code review completed successfully.');
+    const hasCritical = findings.some(f => f.severity === 'CRITICAL');
+    if (hasCritical) {
+      core.setFailed('PRSentry Error: Critical severity finding detected. Merging is blocked.');
+    } else {
+      core.info('PRSentry: Code review completed successfully.');
+    }
   } catch (error) {
     if (error instanceof Error) {
       core.setFailed(`PRSentry Error: ${error.message}`);

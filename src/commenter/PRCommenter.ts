@@ -22,6 +22,7 @@ export interface PRCommenterConfig {
   pullNumber: number;
   groqApiKey?: string;
   enableLLM?: boolean;
+  severityThreshold?: string;
 }
 
 export class PRCommenter {
@@ -50,8 +51,8 @@ export class PRCommenter {
     return engine;
   }
 
-  async run(): Promise<void> {
-    const { owner, repo, pullNumber } = this.config;
+  async run(): Promise<Finding[]> {
+    const { owner, repo, pullNumber, severityThreshold = "LOW" } = this.config;
 
     const { data: files } = await this.octokit.pulls.listFiles({
       owner,
@@ -92,32 +93,47 @@ export class PRCommenter {
       }
     }
 
-    const comment = CommentFormatter.format(allFindings);
+    const severityOrder: Record<string, number> = {
+      CRITICAL: 4,
+      HIGH: 3,
+      MEDIUM: 2,
+      LOW: 1
+    };
 
-    // Delete previous PRSentry comments to avoid duplicate history
+    const thresholdValue = severityOrder[severityThreshold.toUpperCase()] ?? 1;
+
+    const filteredFindings = allFindings.filter(
+      f => (severityOrder[f.severity] ?? 1) >= thresholdValue
+    );
+
+    const comment = CommentFormatter.format(filteredFindings);
+
     const { data: existingComments } = await this.octokit.issues.listComments({
       owner,
       repo,
       issue_number: pullNumber
     });
 
-    for (const c of existingComments) {
-      if (c.body?.startsWith("## PRSentry")) {
-        await this.octokit.issues.deleteComment({
-          owner,
-          repo,
-          comment_id: c.id
-        });
-      }
+    const prsentryComment = existingComments.find(c => c.body?.includes("<!-- prsentry-report -->"));
+
+    if (prsentryComment) {
+      await this.octokit.issues.updateComment({
+        owner,
+        repo,
+        comment_id: prsentryComment.id,
+        body: comment
+      });
+      console.log(`PRSentry: Updated review comment on PR #${pullNumber}`);
+    } else {
+      await this.octokit.issues.createComment({
+        owner,
+        repo,
+        issue_number: pullNumber,
+        body: comment
+      });
+      console.log(`PRSentry: Created review comment on PR #${pullNumber}`);
     }
 
-    await this.octokit.issues.createComment({
-      owner,
-      repo,
-      issue_number: pullNumber,
-      body: comment
-    });
-
-    console.log(`PRSentry: Posted review comment on PR #${pullNumber}`);
+    return filteredFindings;
   }
 }
