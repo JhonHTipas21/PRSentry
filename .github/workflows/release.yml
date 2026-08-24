@@ -22,7 +22,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Create Release
-        uses: softprops/action-gh-release@c95fe14ec919537a4e6df296a51cc217d45e5441 # v2.0.6
+        uses: softprops/action-gh-release@a74c6b72af54cfa997e81df42d94703d6313a2d0 # v2.0.6
         with:
           generate_release_notes: true
       - name: Update major tag
