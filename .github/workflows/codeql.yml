@@ -28,11 +28,11 @@ jobs:
         persist-credentials: false
 
     - name: Initialize CodeQL
-      uses: github/codeql-action/init@4dd2f6cef6c8e22d857ed8030b29f42c59b53bab # v3.26.2
+      uses: github/codeql-action/init@6bc724a51f8fd0b065e18e9aca1242cd63b5113d # v3.26.2
       with:
         languages: javascript
 
     - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@4dd2f6cef6c8e22d857ed8030b29f42c59b53bab # v3.26.2
+      uses: github/codeql-action/analyze@6bc724a51f8fd0b065e18e9aca1242cd63b5113d # v3.26.2
       with:
         category: "/language:javascript"
